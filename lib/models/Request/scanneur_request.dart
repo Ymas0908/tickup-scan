@@ -1,34 +1,27 @@
 class ScanneurRequest {
-  String? nom;
-  String? prenom;
+  String? name;
   String? email;
-  String? telephone;
-  String? dateNaissance;
+  String? eventId;
+
 
   ScanneurRequest({
-    this.nom,
-    this.prenom,
+    this.name,
     this.email,
-    this.telephone,
-    this.dateNaissance,
+    this.eventId,
   });
 
   Map<String, dynamic> toJson() {
     return {
-      'nom': nom,
-      'prenom': prenom,
+      'name': name,
       'email': email,
-      'telephone': telephone,
-      'dateNaissance': dateNaissance,
+      'eventId': eventId,
     };
   }
   factory ScanneurRequest.fromJson(Map<String, dynamic> json) {
     return ScanneurRequest(
-      nom: json['nom'],
-      prenom: json['prenom'],
+      name: json['name'],
       email: json['email'],
-      telephone: json['telephone'],
-      dateNaissance: json['dateNaissance'],
+      eventId: json['eventId'],
 
     );
   }

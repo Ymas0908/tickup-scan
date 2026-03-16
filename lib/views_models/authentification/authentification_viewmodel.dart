@@ -88,11 +88,9 @@ class AuthentificationViewmodel extends ChangeNotifier {
   Future<ScanneurRequest?> seInscrire() async {
     try {
       final scanneurRequest = ScanneurRequest(
-        prenom: prenomController.text.trim(),
-        nom: nomController.text.trim(),
+        name: nomController.text.trim(),
         email: adresseEmailController.text.trim(),
-        telephone: telephoneController.text.trim(),
-        dateNaissance: adresseEmailController.text.trim(),
+        eventId: null,
       );
       final response = await scanneurService.saveScanneur(scanneurRequest);
       return response;

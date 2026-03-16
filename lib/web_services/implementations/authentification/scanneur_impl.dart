@@ -17,7 +17,7 @@ class ScanneurImpl implements ScanneurService {
       print(" request: ${scanneurRequest.toJson()}");
 
       final response = await dioClient.dio.post(
-        "/scanneurs/scanneur",
+        "/api/scanners",
         data: scanneurRequest.toJson(),
       );
 
