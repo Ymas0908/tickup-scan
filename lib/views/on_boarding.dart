@@ -5,6 +5,8 @@ import 'package:tickupscan/views/authentification/connexion_view2.dart';
 import 'package:tickupscan/views/authentification/inscription_view.dart';
 import 'package:tickupscan/views/authentification/connexion_view.dart';
 
+import 'acccueil/home.dart';
+
 class OnboardingView extends StatefulWidget {
   const OnboardingView({Key? key}) : super(key: key);
 
@@ -338,7 +340,7 @@ class _OnboardingViewState extends State<OnboardingView> with SingleTickerProvid
                           title: "Connexion",
                           onPressed: () => Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const ConnexionView2()),
+                            MaterialPageRoute(builder: (_) => const Home()),
                           ),
                         ),
                       ),

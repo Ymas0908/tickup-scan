@@ -1,27 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_skeleton_ui/flutter_skeleton_ui.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
-import 'package:tickupscan/composants/card_evenement.dart';
-import 'package:tickupscan/composants/search_evenements_component.dart';
-import 'package:tickupscan/composants/showResponsiveBottomSheet.dart';
-import 'package:tickupscan/models/enum/type_evenement.dart';
-import 'package:tickupscan/models/evenement_model.dart';
-import 'package:tickupscan/ressources/const/app_colors.dart';
-import 'package:tickupscan/views/acccueil/detail_evenements.dart';
-import 'package:tickupscan/views/menu/menu_view.dart';
-import 'package:tickupscan/views/parametres/setting_view.dart';
-import 'package:tickupscan/views_models/evenements/evenement_viewmodel.dart';
 
+import '../../ressources/const/app_colors.dart';
 import '../../utils/theme_provider.dart';
-import '../profil_view.dart';
+import '../../views_models/authentification/authentification_viewmodel.dart';
+import '../menu/menu_view.dart';
 
-import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:provider/provider.dart';
-import 'package:tickupscan/ressources/const/app_colors.dart';
-import 'package:tickupscan/utils/theme_provider.dart' hide ThemeProvider;
-import 'package:tickupscan/views/profil_view.dart' hide ProfilView;
+// ─────────────────────────────────────────────────────────────────────────────
+// HOME — Vue dédiée au scanneur
+// ─────────────────────────────────────────────────────────────────────────────
 
 class Home extends StatefulWidget {
   const Home({super.key});
@@ -31,274 +20,832 @@ class Home extends StatefulWidget {
 }
 
 class _HomeState extends State<Home> {
-  final TextEditingController _searchController = TextEditingController();
+  int  _assignedTicketsCount = 0; // tickets assignés au scanneur
+  int  _scannedTicketsCount  = 0; // tickets déjà scannés (tous temps)
+  bool _isLoading            = false;
 
   @override
   void initState() {
     super.initState();
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<EvenementViewModel>(context, listen: false).getEvents();
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadStats());
   }
 
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
+  // ── Chargement des stats ──────────────────────────────────────────────────
+
+  Future<void> _loadStats() async {
+    final authVm = Provider.of<AuthentificationViewmodel>(context, listen: false);
+    if (authVm.scanneurConnected?.refScanneur == null) return;
+
+    setState(() => _isLoading = true);
+    try {
+      // TODO: remplacer par les vrais appels API
+      // _assignedTicketsCount = await ticketService.getAssignedCount(scannerId);
+      // _scannedTicketsCount  = await ticketService.getScannedCount(scannerId);
+      await Future.delayed(const Duration(milliseconds: 600));
+
+      setState(() {
+        _assignedTicketsCount = 120;
+        _scannedTicketsCount  = 47;
+      });
+    } catch (_) {
+      // gérer l'erreur si besoin
+    } finally {
+      setState(() => _isLoading = false);
+    }
   }
 
+  // ── Ouvrir le scanner ─────────────────────────────────────────────────────
+
+  Future<void> _openScanner() async {
+    final authVm = Provider.of<AuthentificationViewmodel>(context, listen: false);
+    final scannerId = authVm.scanneurConnected?.refScanneur ?? '';
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _ScannerScreen(scannerId: scannerId),
+      ),
+    );
+
+    // Rafraîchir les stats au retour
+    _loadStats();
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // BUILD
+  // ═══════════════════════════════════════════════════════════════════════════
 
   @override
   Widget build(BuildContext context) {
-    final themeProvider = Provider.of<ThemeProvider>(context);
-    final isDarkMode = themeProvider.isDarkMode;
+    final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
+
+    final double progress = _assignedTicketsCount > 0
+        ? (_scannedTicketsCount / _assignedTicketsCount).clamp(0.0, 1.0)
+        : 0.0;
 
     return Scaffold(
-      backgroundColor: isDarkMode ? AppColors.black: Colors.white,
+      backgroundColor: isDark ? AppColors.black : Colors.white,
       appBar: AppBar(
-        title: const Text(""),
-        backgroundColor: isDarkMode ? AppColors.black : null,
-        iconTheme: IconThemeData(color: isDarkMode ? Colors.white : null),
+        title: const Text(''),
+        backgroundColor: isDark ? AppColors.black : null,
+        iconTheme: IconThemeData(color: isDark ? Colors.white : null),
         actions: [
           Padding(
-            padding: const EdgeInsets.only(right: 20.0),
-            child: GestureDetector(
-              onTap: () {
-                // Naviguer vers l'écran des notifications
-                // Navigator.push(
-                //   context,
-                //   MaterialPageRoute(
-                //     builder: (context) => const NotificationsView(),
-                //   ),
-                // );
-              },
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Icon(
-                    Icons.notifications_outlined,
-                    color: isDarkMode ? Colors.white : Colors.black87,
-                    size: 24,
-                  ),
-                  // Badge
-                  // Positioned(
-                  //   right: -4,
-                  //   top: -4,
-                  //   child: Consumer<NotificationsViewModel>(
-                  //     builder: (context, viewModel, child) {
-                  //       final count = viewModel.notifNonLues;
-                  //       if (count == 0) return const SizedBox.shrink();
-                  //       return Container(
-                  //         padding: const EdgeInsets.symmetric(
-                  //           horizontal: 6,
-                  //           vertical: 2,
-                  //         ),
-                  //         decoration: BoxDecoration(
-                  //           color: Colors.red,
-                  //           borderRadius: BorderRadius.circular(12),
-                  //           border: Border.all(
-                  //             color: isDarkMode ? Colors.white : Colors.white,
-                  //             width: 1.5,
-                  //           ),
-                  //         ),
-                  //         child: Text(
-                  //           count > 9 ? '9+' : count.toString(),
-                  //           style: const TextStyle(
-                  //             color: Colors.white,
-                  //             fontSize: 10,
-                  //             fontWeight: FontWeight.bold,
-                  //           ),
-                  //         ),
-                  //       );
-                  //     },
-                  //   ),
-                  // ),
-                ],
-              ),
+            padding: const EdgeInsets.only(right: 20),
+            child: Icon(
+              Icons.notifications_outlined,
+              color: isDark ? Colors.white : Colors.black87,
+              size: 24,
             ),
           ),
-          // Autres actions...
         ],
       ),
-      // Ici on met ton MenuView comme drawer
-      drawer: Drawer(
-        child: MenuView(), // ton widget MenuView
-      ),
+      drawer: Drawer(child: MenuView()),
       body: SafeArea(
-        child: Consumer<EvenementViewModel>(
-          builder: (context, evenementVm, child) {
-            return RefreshIndicator(
-              onRefresh: () async {
-                evenementVm.getEvents();
-              },
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+        child: RefreshIndicator(
+          onRefresh: () async => _loadStats(),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
 
-                  /// TITRE PAGE
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Text(
-                      "Découvrez les événements",
-                      style: GoogleFonts.montserrat(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                // ── En-tête ───────────────────────────────────────────────
+                Text(
+                  'Scanner de tickets',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryBlue,
                   ),
-
-                  const SizedBox(height: 6),
-
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Text(
-                      "Trouvez et réservez vos tickets",
-                      style: GoogleFonts.montserrat(
-                        fontSize: 14,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Vérifiez et validez les tickets QR en temps réel',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 14,
+                    color: Colors.grey.shade600,
                   ),
+                ),
+                const SizedBox(height: 32),
 
-                  const SizedBox(height: 20),
-
-                  /// RECHERCHE
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.05),
-                            blurRadius: 8,
-                          )
-                        ],
-                      ),
-                      child: TextField(
-                        controller: _searchController,
-                        decoration: const InputDecoration(
-                          hintText: "Rechercher un événement",
-                          prefixIcon: Icon(Icons.search),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: 15),
+                // ── Statistiques ──────────────────────────────────────────
+                if (_isLoading)
+                  const Center(child: CircularProgressIndicator())
+                else ...[
+                  Row(
+                    children: [
+                      // Tickets assignés
+                      Expanded(
+                        child: _statCard(
+                          label: 'Tickets assignés',
+                          value: _assignedTicketsCount,
+                          icon: Icons.confirmation_number_outlined,
+                          color: AppColors.primaryBlue,
+                          isDark: isDark,
                         ),
-                        onChanged: (value) {
-                          evenementVm.updateSearchQueryEvenement(value);
-                        },
                       ),
-                    ),
+                      const SizedBox(width: 14),
+                      // Tickets scannés
+                      Expanded(
+                        child: _statCard(
+                          label: 'Tickets scannés',
+                          value: _scannedTicketsCount,
+                          icon: Icons.qr_code_scanner,
+                          color: Colors.green.shade600,
+                          isDark: isDark,
+                        ),
+                      ),
+                    ],
                   ),
-
                   const SizedBox(height: 16),
 
-                  /// FILTRES
-                  SizedBox(
-                    height: 40,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                  // Barre de progression
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: isDark ? Colors.grey.shade800 : Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppColors.primaryBlue.withOpacity(0.15),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildFilterChip("Tous", Icons.event, true, () {}),
-                        const SizedBox(width: 10),
-                        _buildFilterChip("Concert", Icons.music_note, false, () {}),
-                        const SizedBox(width: 10),
-                        _buildFilterChip("Théâtre", Icons.theater_comedy, false, () {}),
-                        const SizedBox(width: 10),
-                        _buildFilterChip("Festival", Icons.festival, false, () {}),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Progression des scans',
+                              style: GoogleFonts.montserrat(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: isDark
+                                    ? Colors.grey.shade200
+                                    : Colors.grey.shade800,
+                              ),
+                            ),
+                            Text(
+                              '${(progress * 100).toStringAsFixed(0)} %',
+                              style: GoogleFonts.montserrat(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.primaryBlue,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: LinearProgressIndicator(
+                            value: progress,
+                            minHeight: 10,
+                            backgroundColor:
+                            AppColors.primaryBlue.withOpacity(0.12),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              AppColors.primaryBlue,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          '$_scannedTicketsCount sur $_assignedTicketsCount tickets scannés',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 12,
+                            color: Colors.grey.shade500,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-
-                  const SizedBox(height: 20),
-
-                  /// COMPTEUR
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Text(
-                      "${evenementVm.filteredEvenements.length} événement(s)",
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  /// LISTE EVENEMENTS
-                  Expanded(
-                    child: GridView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: evenementVm.filteredEvenements.length,
-                      gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 10,
-                        mainAxisSpacing: 12,
-                        childAspectRatio: 0.72,
-                      ),
-                      itemBuilder: (context, index) {
-                        final evenement =
-                        evenementVm.filteredEvenements[index];
-
-                        return InkWell(
-                          onTap: () {
-                            evenementVm.setSelectedEvenement(evenement);
-
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                const DetailEvenements(),
-                              ),
-                            );
-                          },
-                          child: CardEvenement(
-                            evenementModel: evenement,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
                 ],
-              ),
-            );
-          },
+
+                const SizedBox(height: 32),
+
+                // ── Bouton scanner ────────────────────────────────────────
+                SizedBox(
+                  width: double.infinity,
+                  height: 58,
+                  child: ElevatedButton.icon(
+                    onPressed: _openScanner,
+                    icon: const Icon(Icons.qr_code_scanner, size: 26),
+                    label: Text(
+                      'Scanner un ticket',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryBlue,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                // ── Info ──────────────────────────────────────────────────
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: isDark ? Colors.grey.shade800 : Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.info_outline,
+                        color: AppColors.primaryBlue,
+                        size: 22,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Le scanner vérifie automatiquement si le ticket existe, '
+                              'correspond à l\'événement autorisé et n\'a pas déjà été utilisé.',
+                          style: GoogleFonts.montserrat(
+                            fontSize: 12,
+                            color: isDark
+                                ? Colors.grey.shade300
+                                : Colors.grey.shade700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildFilterChip(
-      String label, IconData icon, bool selected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.primaryBlue : Colors.grey.shade200,
-          borderRadius: BorderRadius.circular(20),
+  // ── Carte statistique ─────────────────────────────────────────────────────
+
+  Widget _statCard({
+    required String label,
+    required int value,
+    required IconData icon,
+    required Color color,
+    required bool isDark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [color.withOpacity(0.1), color.withOpacity(0.04)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: selected ? Colors.white : Colors.black87,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 36),
+          const SizedBox(height: 12),
+          Text(
+            value.toString(),
+            style: GoogleFonts.montserrat(
+              fontSize: 34,
+              fontWeight: FontWeight.w700,
+              color: color,
             ),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: selected ? Colors.white : Colors.black87,
-                fontWeight: FontWeight.w600,
-                fontSize: 12,
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+              color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SCANNER SCREEN
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _ScannerScreen extends StatefulWidget {
+  final String scannerId;
+  const _ScannerScreen({required this.scannerId});
+
+  @override
+  State<_ScannerScreen> createState() => _ScannerScreenState();
+}
+
+class _ScannerScreenState extends State<_ScannerScreen> {
+  final MobileScannerController _controller = MobileScannerController();
+
+  bool    _isScanning   = true;
+  bool    _isVerifying  = false;
+  String? _lastCode;
+
+  // Historique de la session en cours
+  final List<Map<String, dynamic>> _history = [];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  // ── Détection QR ─────────────────────────────────────────────────────────
+
+  void _onDetect(BarcodeCapture capture) {
+    if (!_isScanning || _isVerifying) return;
+
+    final raw = capture.barcodes.firstOrNull?.rawValue;
+    if (raw == null || raw == _lastCode) return;
+
+    setState(() {
+      _lastCode    = raw;
+      _isScanning  = false;
+      _isVerifying = true;
+    });
+
+    _verifyTicket(raw);
+  }
+
+  // ── Vérification du ticket (3 checks indépendants) ────────────────────────
+
+  Future<void> _verifyTicket(String qrCode) async {
+    // TODO: remplacer chaque check par le vrai appel API
+    // Ex: final ticketExists = await ticketService.exists(qrCode);
+    //     final matchesEvent = await ticketService.matchesEvent(qrCode, widget.scannerId);
+    //     final notYetUsed   = await ticketService.isUnused(qrCode);
+    await Future.delayed(const Duration(milliseconds: 900));
+
+    final bool ticketExists = qrCode.length > 4;
+    final bool matchesEvent = qrCode.startsWith('TKP') || qrCode.length > 8;
+    final bool notYetUsed   = DateTime.now().millisecond % 5 != 0;
+    final bool isValid      = ticketExists && matchesEvent && notYetUsed;
+
+    String? failReason;
+    if (!ticketExists)   failReason = 'Ce ticket n\'existe pas dans le système.';
+    else if (!matchesEvent) failReason = 'Ce ticket ne correspond pas à votre événement.';
+    else if (!notYetUsed)   failReason = 'Ce ticket a déjà été utilisé.';
+
+    setState(() {
+      _history.insert(0, {
+        'code'        : qrCode,
+        'valid'       : isValid,
+        'time'        : TimeOfDay.now().format(context),
+        'ticketExists': ticketExists,
+        'matchesEvent': matchesEvent,
+        'notYetUsed'  : notYetUsed,
+        'failReason'  : failReason,
+      });
+      _isVerifying = false;
+    });
+
+    if (mounted) {
+      _showResult(
+        isValid: isValid,
+        qrCode: qrCode,
+        failReason: failReason,
+        ticketExists: ticketExists,
+        matchesEvent: matchesEvent,
+        notYetUsed: notYetUsed,
+      );
+    }
+  }
+
+  // ── Bottom sheet résultat ─────────────────────────────────────────────────
+
+  void _showResult({
+    required bool   isValid,
+    required String qrCode,
+    required String? failReason,
+    required bool   ticketExists,
+    required bool   matchesEvent,
+    required bool   notYetUsed,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 20, 24, 36),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+
+            // Icône
+            Container(
+              width: 72, height: 72,
+              decoration: BoxDecoration(
+                color: isValid ? Colors.green.shade50 : Colors.red.shade50,
+                shape: BoxShape.circle,
               ),
-            )
+              child: Icon(
+                isValid ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                color: isValid ? Colors.green.shade600 : Colors.red.shade600,
+                size: 44,
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Titre
+            Text(
+              isValid ? 'Ticket valide ✓' : 'Ticket invalide',
+              style: GoogleFonts.montserrat(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: isValid ? Colors.green.shade700 : Colors.red.shade700,
+              ),
+            ),
+            const SizedBox(height: 6),
+
+            // Message
+            Text(
+              isValid
+                  ? 'L\'accès est autorisé. Toutes les vérifications sont passées.'
+                  : failReason ?? 'Ce ticket est invalide.',
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                color: Colors.grey.shade600,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 20),
+
+            // Détail des 3 vérifications
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Détail des vérifications',
+                    style: GoogleFonts.montserrat(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  _checkRow('Ticket existant dans le système', ticketExists),
+                  _checkRow('Correspond à l\'événement autorisé', matchesEvent),
+                  _checkRow('Ticket non encore utilisé', notYetUsed),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+
+            // Code QR tronqué
+            Text(
+              'QR : ${qrCode.length > 30 ? '${qrCode.substring(0, 30)}…' : qrCode}',
+              style: GoogleFonts.robotoMono(
+                fontSize: 11,
+                color: Colors.grey.shade500,
+              ),
+            ),
+            const SizedBox(height: 22),
+
+            // Boutons
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: () {
+                      Navigator.pop(context);   // ferme bottom sheet
+                      Navigator.pop(context);   // retour Home
+                    },
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      'Terminer',
+                      style: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.pop(context);
+                      setState(() {
+                        _isScanning = true;
+                        _lastCode   = null;
+                      });
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primaryBlue,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: Text(
+                      'Scanner suivant',
+                      style: GoogleFonts.montserrat(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  // ── Ligne check ───────────────────────────────────────────────────────────
+
+  Widget _checkRow(String label, bool passed) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(
+            passed ? Icons.check_circle : Icons.cancel,
+            color: passed ? Colors.green.shade600 : Colors.red.shade500,
+            size: 18,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: GoogleFonts.montserrat(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: Colors.grey.shade700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // BUILD SCANNER SCREEN
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark     = Provider.of<ThemeProvider>(context).isDarkMode;
+    final scannedOk  = _history.where((e) => e['valid'] == true).length;
+    final scannedNok = _history.where((e) => e['valid'] == false).length;
+
+    return Scaffold(
+      backgroundColor: isDark ? AppColors.black : Colors.white,
+      appBar: AppBar(
+        title: Text(
+          'Scanner un ticket',
+          style: GoogleFonts.montserrat(fontWeight: FontWeight.w700),
+        ),
+        backgroundColor: isDark ? AppColors.black : null,
+        iconTheme: IconThemeData(color: isDark ? Colors.white : null),
+      ),
+      body: Column(
+        children: [
+
+          // ── Caméra + viseur ──────────────────────────────────────────
+          Expanded(
+            flex: 5,
+            child: Stack(
+              children: [
+                MobileScanner(
+                  controller: _controller,
+                  onDetect: _onDetect,
+                  errorBuilder: (_, error, __) => Center(
+                    child: Text(
+                      'Erreur caméra : $error',
+                      style: const TextStyle(color: Colors.red),
+                    ),
+                  ),
+                ),
+
+                // Cadre viseur
+                Center(
+                  child: Container(
+                    width: 220, height: 220,
+                    decoration: BoxDecoration(
+                      border: Border.all(
+                        color: _isVerifying
+                            ? Colors.orange
+                            : AppColors.primaryBlue,
+                        width: 3,
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                ),
+
+                // Overlay vérification
+                if (_isVerifying)
+                  Container(
+                    color: Colors.black45,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(color: Colors.white),
+                          const SizedBox(height: 14),
+                          Text(
+                            'Vérification en cours…',
+                            style: GoogleFonts.montserrat(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+
+          // ── Panneau bas ───────────────────────────────────────────────
+          Expanded(
+            flex: 3,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              color: isDark ? AppColors.black : Colors.white,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+
+                  // Statut
+                  Center(
+                    child: Text(
+                      _isVerifying
+                          ? 'Vérification en cours…'
+                          : _isScanning
+                          ? 'Pointez la caméra vers le QR code du ticket'
+                          : 'Résultat affiché',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Compteurs session
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _miniStat(
+                          label: 'Valides',
+                          value: scannedOk,
+                          color: Colors.green.shade600,
+                          isDark: isDark,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _miniStat(
+                          label: 'Invalides',
+                          value: scannedNok,
+                          color: Colors.red.shade500,
+                          isDark: isDark,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _miniStat(
+                          label: 'Session',
+                          value: _history.length,
+                          color: AppColors.primaryBlue,
+                          isDark: isDark,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Historique session
+                  if (_history.isNotEmpty) ...[
+                    Text(
+                      'Derniers scans',
+                      style: GoogleFonts.montserrat(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.grey.shade500,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Expanded(
+                      child: ListView.separated(
+                        itemCount: _history.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 4),
+                        itemBuilder: (_, i) {
+                          final item = _history[i];
+                          final code = item['code'].toString();
+                          return Row(
+                            children: [
+                              Icon(
+                                item['valid'] == true
+                                    ? Icons.check_circle
+                                    : Icons.cancel,
+                                size: 15,
+                                color: item['valid'] == true
+                                    ? Colors.green.shade600
+                                    : Colors.red.shade500,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  code.length > 28
+                                      ? '${code.substring(0, 28)}…'
+                                      : code,
+                                  style: GoogleFonts.robotoMono(
+                                    fontSize: 11,
+                                    color: isDark
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade700,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                item['time'].toString(),
+                                style: GoogleFonts.montserrat(
+                                  fontSize: 10,
+                                  color: Colors.grey.shade500,
+                                ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ── Mini compteur ─────────────────────────────────────────────────────────
+
+  Widget _miniStat({
+    required String label,
+    required int    value,
+    required Color  color,
+    required bool   isDark,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value.toString(),
+            style: GoogleFonts.montserrat(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+          Text(
+            label,
+            style: GoogleFonts.montserrat(
+              fontSize: 10,
+              color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+            ),
+          ),
+        ],
       ),
     );
   }
