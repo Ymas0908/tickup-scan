@@ -64,21 +64,6 @@ Avant de lancer le projet, assurez-vous de disposer des éléments suivants :
 * Android SDK ou Xcode (pour iOS)
 * Un appareil physique ou un émulateur
 
----
-
-# Installation
-
-```bash
-git clone <repository-url>
-
-cd tickup-scan
-
-flutter pub get
-
-flutter run
-```
-
----
 
 # Architecture du projet
 
@@ -169,4 +154,4 @@ L'objectif de **TickUp-Scan** est de fournir aux organisateurs une solution perf
 
 # Auteur
 
-Projet développé dans le cadre de la plateforme **TickUp**.
+Projet développé par Samuel Kébé dans le cadre de la plateforme **TickUp**.
